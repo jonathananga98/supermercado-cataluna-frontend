@@ -1,0 +1,135 @@
+/* Contenedor del carrusel con pista deslizante fluida */
+.hero-slider-track {
+  display: flex;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-slide {
+  min-width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Efecto de zoom sutil y dinámico en la imagen activa */
+.hero-slide img {
+  transition: transform 5.5s ease-out, filter 0.4s ease;
+  transform: scale(1);
+}
+
+.hero-slide.activa img {
+  transform: scale(1.035);
+}
+
+/* Botones de navegación más elegantes al hacer hover */
+.hero-nav-btn {
+  opacity: 0.75;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+#bannerPrincipal:hover .hero-nav-btn {
+  opacity: 1;
+}
+
+.hero-nav-btn:hover {
+  transform: scale(1.1);
+}
+
+/* Indicadores inferiores tipo píldora expansible */
+.hero-indicators button {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50px !important;
+  transition: width 0.35s ease, background-color 0.35s ease !important;
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  border: none !important;
+}
+
+.hero-indicators button.active {
+  width: 28px !important;
+  background-color: #22c55e !important;
+}
+
+
+.navbar-cataluna {
+  background-color: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+/* Resalte de las letras del logo (SUPERMERCADO CATALUÑA) */
+.navbar-cataluna .navbar-brand span:first-child {
+  color: #374151 !important;
+  font-weight: 700;
+}
+
+.navbar-cataluna .navbar-brand span:last-child {
+  color: #064e3b !important;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Barra del buscador con borde cálido y relieve suave */
+.navbar-cataluna .form-control {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border: 1.5px solid rgba(217, 119, 6, 0.35) !important;
+  color: #111827 !important;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+  transition: all 0.25s ease;
+}
+
+.navbar-cataluna .form-control::placeholder {
+  color: #6b7280;
+}
+
+.navbar-cataluna .form-control:focus {
+  background-color: #ffffff !important;
+  border-color: #d97706 !important;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.18) !important;
+}
+
+/* Botón de la lupa en Ámbar Dorado vibrante (cubre distintas clases de botón) */
+.navbar-cataluna .input-group .btn,
+.navbar-cataluna .d-flex > button.btn,
+.navbar-cataluna button[type="submit"],
+.navbar-cataluna .btn-dark,
+.navbar-cataluna .btn-outline-secondary {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.navbar-cataluna .d-flex > button.btn:hover,
+.navbar-cataluna button[type="submit"]:hover,
+.navbar-cataluna .btn-dark:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.38) !important;
+}
+
+/* Botón Carrito en Ámbar Dorado */
+.navbar-cataluna .btn-warning {
+  background: linear-gradient(135deg, #eab308 0%, #d97706 100%) !important;
+  border: none !important;
+  color: #111827 !important;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+}
+
+/* Botón Entrar con borde y texto más nítidos */
+.navbar-cataluna .btn-outline-light {
+  color: #1f2937 !important;
+  border: 1.5px solid #d1d5db !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.navbar-cataluna .btn-outline-light:hover {
+  background-color: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #92400e !important;
+}
