@@ -1,15 +1,18 @@
 import { TestBed } from '@angular/core/testing';
-import { Productos } from './productos';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ProductosService } from './productos';
 
-describe('Productos', () => {
-  let service: Productos;
+describe('ProductosService', () => {
+  it('desempaqueta la lista de "resultados" de la API', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(ProductosService);
+    const http = TestBed.inject(HttpTestingController);
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(Productos);
-  });
+    let recibido: any[] = [];
+    service.obtenerProductos().subscribe((p) => (recibido = p));
+    http.expectOne((r) => r.url.endsWith('/api/productos/')).flush({ total: 1, resultados: [{ id: 1 }] });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+    expect(recibido.length).toBe(1);
   });
 });

@@ -248,3 +248,235 @@
                 url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2316a34a' stroke-width='1.5' stroke-opacity='0.07' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 22h4l3 14h14l3-10H24'/%3E%3Ccircle cx='27' cy='41' r='2'/%3E%3Ccircle cx='38' cy='41' r='2'/%3E%3Cpath d='M78 24h16l2 18H76l2-18z'/%3E%3Cpath d='M82 24v-3a4 4 0 0 1 8 0v3'/%3E%3Cpath d='M30 88c0-9 8-14 16-14 0 9-6 16-16 16z'/%3E%3Cpath d='M30 90l8-8'/%3E%3Cpath d='M86 78c-4 0-7 3-7 8 0 6 4 10 7 10s7-4 7-10c0-5-3-8-7-8z'/%3E%3Cpath d='M86 78c0-3 2-5 4-5'/%3E%3C/g%3E%3C/svg%3E");
             background-attachment: fixed;
         }
+
+/* =========================================================
+   BARRA SUPERIOR (horario · ubicación · WhatsApp)
+   ========================================================= */
+.topbar-cataluna {
+  background: linear-gradient(90deg, #052e16 0%, #064e3b 100%);
+  color: #d1fae5;
+  font-size: 0.78rem;
+  padding: 6px 0;
+}
+.topbar-cataluna .container {
+  column-gap: 1.5rem;
+  row-gap: 0.1rem;
+}
+.topbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.topbar-item i { color: #4ade80; }
+.topbar-link { color: #ecfdf5; text-decoration: none; font-weight: 700; }
+.topbar-link:hover { color: #ffffff; text-decoration: underline; }
+
+.saludo-usuario { color: #064e3b; }
+
+/* =========================================================
+   HERO: badge de horario, spotlight, parallax y doble CTA
+   ========================================================= */
+.hero-card { background: #ffffff; }
+.hero-stage {
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+  --nx: 0;
+  --ny: 0;
+}
+
+/* Parallax: la imagen se agranda 2% (1% de margen por lado) y se desplaza máx. 0.8% en sentido contrario
+   al cursor, así jamás se ve el borde. Solo se mueve la imagen; badge, CTAs y controles quedan fijos. */
+.hero-parallax {
+  transform: translate3d(calc(var(--nx) * -0.8%), calc(var(--ny) * -0.8%), 0) scale(1.02);
+  transition: transform 0.28s ease-out;
+  will-change: transform;
+}
+
+/* Spotlight: resplandor radial cálido bajo el cursor / dedo */
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    circle 230px at var(--mx) var(--my),
+    rgba(255, 244, 214, 0.34) 0%,
+    rgba(255, 244, 214, 0.12) 45%,
+    rgba(255, 244, 214, 0) 75%
+  );
+}
+.hero-stage.hero-activo .hero-spotlight { opacity: 1; }
+
+/* Badge flotante Abierto / Cerrado */
+.hero-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7f1d1d;
+  background: rgba(255, 255, 255, 0.93);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  max-width: calc(100% - 24px);
+}
+.hero-badge.abierto { color: #14532d; border-color: rgba(22, 163, 74, 0.3); }
+.hero-dot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dc2626;
+}
+.hero-badge.abierto .hero-dot { background: #16a34a; }
+.hero-badge.abierto .hero-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: hero-pulso 1.8s ease-out infinite;
+}
+@keyframes hero-pulso {
+  0%   { transform: scale(1);   opacity: 0.7; }
+  100% { transform: scale(3);   opacity: 0; }
+}
+
+/* Doble CTA bajo el banner */
+.hero-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+  border-top: 1px solid rgba(22, 163, 74, 0.15);
+}
+.hero-cta-texto { display: flex; flex-direction: column; line-height: 1.25; }
+.hero-cta-texto strong { color: #064e3b; font-size: 1rem; }
+.hero-cta-texto span { color: #6b7280; font-size: 0.8rem; }
+.hero-cta-botones { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 576px) {
+  .hero-cta-botones { flex-direction: row; }
+}
+@media (min-width: 768px) {
+  .hero-cta { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 24px; }
+}
+
+.btn-whatsapp {
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  border: none;
+  color: #ffffff;
+}
+.btn-whatsapp:hover, .btn-whatsapp:focus { color: #ffffff; filter: brightness(0.93); transform: translateY(-1px); }
+
+/* Botón flotante de WhatsApp */
+.wa-float {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1040;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  color: #ffffff;
+  text-decoration: none;
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  box-shadow: 0 8px 22px rgba(18, 140, 126, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.wa-float:hover { color: #ffffff; transform: scale(1.08); box-shadow: 0 12px 28px rgba(18, 140, 126, 0.55); }
+
+/* =========================================================
+   TOASTS
+   ========================================================= */
+.toast-stack {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: calc(100vw - 100px);
+  width: 360px;
+  pointer-events: none;
+}
+.toast-cataluna {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+  animation: toast-entra 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+.toast-cataluna i { font-size: 1.05rem; flex: 0 0 auto; }
+.toast-success { background: #15803d; }
+.toast-info    { background: #334155; }
+.toast-warning { background: #b45309; }
+.toast-danger  { background: #b91c1c; }
+@keyframes toast-entra {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* =========================================================
+   CARRITO: progreso hacia el descuento en domicilio
+   ========================================================= */
+.meta-envio {
+  background: #fffbeb;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: #92400e;
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+.meta-envio-barra { height: 9px; border-radius: 99px; background: #fde68a; margin: 6px 0 4px; }
+.meta-envio-barra .progress-bar {
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+  border-radius: 99px;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.meta-envio.lograda { background: #f0fdf4; border-color: rgba(22, 163, 74, 0.35); color: #166534; }
+.meta-envio.lograda .meta-envio-barra { background: #bbf7d0; }
+.meta-envio.lograda .progress-bar { background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%); }
+
+/* =========================================================
+   CHECKOUT: caja de cuenta (invitado / registrado)
+   ========================================================= */
+.cuenta-box {
+  background: #f0fdf4;
+  border: 1px dashed rgba(22, 163, 74, 0.45);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.cuenta-box.cuenta-activa { border-style: solid; color: #166534; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-parallax, .hero-spotlight { transition: none; }
+  .hero-badge.abierto .hero-dot::after, .toast-cataluna { animation: none; }
+}

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import { API_URL } from '../config';
 
 export interface Producto {
   id: number;
@@ -20,7 +21,6 @@ export interface Producto {
 })
 export class ProductosService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://127.0.0.1:8000/api';
 
   obtenerProductos(busqueda: string = '', categoriaId: number | null = null): Observable<Producto[]> {
     const params: string[] = [];
@@ -32,9 +32,9 @@ export class ProductosService {
     }
 
     const queryString = params.length > 0 ? `?${params.join('&')}` : '';
-    const url = `${this.apiUrl}/productos/${queryString}`;
+    const url = `${API_URL}/productos/${queryString}`;
 
-    return this.http.get<any>(url, { withCredentials: true }).pipe(
+    return this.http.get<any>(url).pipe(
       map((res) => {
         if (Array.isArray(res)) return res;
         if (res && Array.isArray(res.resultados)) return res.resultados;

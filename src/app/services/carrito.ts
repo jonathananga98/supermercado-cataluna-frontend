@@ -1,6 +1,7 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Producto } from './productos';
+import { ToastService } from './toast';
+import { TIENDA } from '../config';
 
 export interface ItemCarrito {
   producto_id: number;
@@ -12,111 +13,76 @@ export interface ItemCarrito {
   subtotal: number;
 }
 
+const CLAVE_CARRITO = 'cataluna_carrito';
+
 @Injectable({
   providedIn: 'root'
 })
 export class CarritoService {
-  private http = inject(HttpClient);
-  private apiUrl = 'http://127.0.0.1:8000/api/carrito';
-  private storageKey = 'cataluna_carrito';
+  private toast = inject(ToastService);
 
   items = signal<ItemCarrito[]>(this.leerLocal());
   abierto = signal<boolean>(false);
-  notificacion = signal<{ texto: string; tipo: 'success' | 'warning' } | null>(null);
 
-  cantidadTotal = computed(() =>
-    this.items().reduce((acc, item) => acc + item.cantidad, 0)
-  );
+  // Meta de domicilio (se puede ajustar con la zona elegida; por defecto $90.000 → $1.000 de descuento)
+  metaDescuento = signal<number>(TIENDA.metaDescuento);
+  valorDescuento = signal<number>(TIENDA.valorDescuento);
 
-  totalGeneral = computed(() =>
-    this.items().reduce((acc, item) => acc + item.subtotal, 0)
-  );
+  cantidadTotal = computed(() => this.items().reduce((acc, item) => acc + item.cantidad, 0));
+
+  totalGeneral = computed(() => this.items().reduce((acc, item) => acc + item.subtotal, 0));
+
+  /** 0–100: avance hacia la meta del descuento en domicilio. */
+  progresoDescuento = computed(() => {
+    const meta = this.metaDescuento();
+    return meta > 0 ? Math.min(100, Math.round((this.totalGeneral() / meta) * 100)) : 100;
+  });
+
+  faltanteDescuento = computed(() => Math.max(0, this.metaDescuento() - this.totalGeneral()));
+
+  descuentoLogrado = computed(() => this.items().length > 0 && this.faltanteDescuento() === 0);
+
+  constructor() {
+    // Persistencia automática: cualquier cambio del carrito se guarda en localStorage
+    effect(() => this.guardarLocal(this.items()));
+
+    // Si el cliente tiene la tienda abierta en dos pestañas, el carrito se mantiene igual en ambas
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (e) => {
+        if (e.key === CLAVE_CARRITO) this.items.set(this.leerLocal());
+      });
+    }
+  }
 
   cargarCarrito(): void {
     this.items.set(this.leerLocal());
   }
 
+  /** Agrega 1 unidad respetando estrictamente el stock disponible. */
   agregarProducto(producto: Producto): void {
-    const actual = this.items().find((i) => i.producto_id === producto.id);
-    const nuevaCantidad = (actual ? actual.cantidad : 0) + 1;
-
-    if (nuevaCantidad > producto.stock) {
-      this.mostrarAviso(`Stock insuficiente. Solo quedan ${producto.stock} unidades.`, 'warning');
+    const stock = Number(producto.stock) || 0;
+    if (stock <= 0) {
+      this.toast.mostrar(`${producto.nombre} está agotado.`, 'warning');
       return;
     }
 
-    this.actualizarListaLocal(producto, nuevaCantidad);
-    this.mostrarAviso(`¡${producto.nombre} agregado al carrito!`, 'success');
+    const actual = this.items().find((i) => i.producto_id === producto.id);
+    const nuevaCantidad = (actual ? actual.cantidad : 0) + 1;
 
-    // Sincroniza en segundo plano con Django
-    this.http
-      .post<any>(`${this.apiUrl}/agregar/${producto.id}/`, {}, { withCredentials: true })
-      .subscribe({ error: () => {} });
-  }
-
-  actualizarCantidad(item: ItemCarrito, accion: 'sumar' | 'restar' | 'eliminar'): void {
-    if (accion === 'sumar') {
-      if (item.cantidad + 1 > item.stock) {
-        this.mostrarAviso(`Stock máximo alcanzado (${item.stock} disponibles).`, 'warning');
-        return;
-      }
-      this.cambiarCantidadItem(item.producto_id, item.cantidad + 1);
-    } else if (accion === 'restar') {
-      if (item.cantidad > 1) {
-        this.cambiarCantidadItem(item.producto_id, item.cantidad - 1);
-      } else {
-        this.eliminarItem(item.producto_id);
-      }
-    } else if (accion === 'eliminar') {
-      this.eliminarItem(item.producto_id);
+    if (nuevaCantidad > stock) {
+      this.toast.mostrar(
+        `Máximo disponible: ${stock} ${stock === 1 ? 'unidad' : 'unidades'} de ${producto.nombre}.`,
+        'warning'
+      );
+      return;
     }
 
-    // Sincroniza en segundo plano con Django
-    this.http
-      .post<any>(
-        `${this.apiUrl}/actualizar/${item.producto_id}/`,
-        { accion },
-        { withCredentials: true }
-      )
-      .subscribe({ error: () => {} });
-  }
-
-  vaciarCarrito(): void {
-    this.items.set([]);
-    localStorage.removeItem(this.storageKey);
-  }
-
-  private cambiarCantidadItem(productoId: number, nuevaCantidad: number): void {
-    this.items.update((lista) => {
-      const actualizada = lista.map((i) =>
-        i.producto_id === productoId
-          ? { ...i, cantidad: nuevaCantidad, subtotal: i.precio_venta * nuevaCantidad }
-          : i
-      );
-      this.guardarLocal(actualizada);
-      return actualizada;
-    });
-  }
-
-  private eliminarItem(productoId: number): void {
-    this.items.update((lista) => {
-      const filtrada = lista.filter((i) => i.producto_id !== productoId);
-      this.guardarLocal(filtrada);
-      return filtrada;
-    });
-  }
-
-  private actualizarListaLocal(producto: Producto, nuevaCantidad: number): void {
-    this.items.update((lista) => {
-      const existe = lista.find((i) => i.producto_id === producto.id);
-      const actualizada = existe
+    const precio = Number(producto.precio_venta);
+    this.items.update((lista) =>
+      actual
         ? lista.map((i) =>
             i.producto_id === producto.id
-              ? {
-                  ...i,
-                  cantidad: nuevaCantidad,
-                  subtotal: Number(producto.precio_venta) * nuevaCantidad
-                }
+              ? { ...i, stock, precio_venta: precio, cantidad: nuevaCantidad, subtotal: precio * nuevaCantidad }
               : i
           )
         : [
@@ -124,37 +90,129 @@ export class CarritoService {
             {
               producto_id: producto.id,
               nombre: producto.nombre,
-              precio_venta: Number(producto.precio_venta),
-              stock: producto.stock,
+              precio_venta: precio,
+              stock,
               imagen_url: producto.imagen_url,
               cantidad: nuevaCantidad,
-              subtotal: Number(producto.precio_venta) * nuevaCantidad
-            }
-          ];
-      this.guardarLocal(actualizada);
-      return actualizada;
-    });
+              subtotal: precio * nuevaCantidad,
+            },
+          ]
+    );
+    this.toast.mostrar(`${producto.nombre} agregado al carrito`, 'success');
+  }
+
+  actualizarCantidad(item: ItemCarrito, accion: 'sumar' | 'restar' | 'eliminar'): void {
+    if (accion === 'sumar') {
+      if (item.cantidad + 1 > item.stock) {
+        this.toast.mostrar(`Stock máximo alcanzado (${item.stock} disponibles).`, 'warning');
+        return;
+      }
+      this.cambiarCantidadItem(item.producto_id, item.cantidad + 1);
+    } else if (accion === 'restar') {
+      if (item.cantidad > 1) {
+        this.cambiarCantidadItem(item.producto_id, item.cantidad - 1);
+      } else {
+        this.eliminarItem(item);
+      }
+    } else {
+      this.eliminarItem(item);
+    }
+  }
+
+  vaciarCarrito(): void {
+    this.items.set([]);
+  }
+
+  /**
+   * Reconcilia el carrito guardado con el catálogo real (stock y precios pueden haber cambiado
+   * desde que el cliente agregó el producto). Se llama cada vez que se carga el catálogo completo.
+   */
+  sincronizarConCatalogo(catalogo: Producto[]): void {
+    const actuales = this.items();
+    if (actuales.length === 0 || catalogo.length === 0) return;
+
+    const porId = new Map(catalogo.map((p) => [p.id, p]));
+    let ajustes = 0;
+    let preciosCambiados = false;
+
+    const nuevos: ItemCarrito[] = [];
+    for (const item of actuales) {
+      const real = porId.get(item.producto_id);
+      const stock = real ? Number(real.stock) || 0 : 0;
+      if (!real || stock <= 0) {
+        ajustes++;
+        continue; // ya no existe o se agotó
+      }
+      const precio = Number(real.precio_venta);
+      const cantidad = Math.min(item.cantidad, stock);
+      if (cantidad !== item.cantidad) ajustes++;
+      if (precio !== item.precio_venta) preciosCambiados = true;
+      nuevos.push({
+        ...item,
+        nombre: real.nombre,
+        imagen_url: real.imagen_url,
+        precio_venta: precio,
+        stock,
+        cantidad,
+        subtotal: precio * cantidad,
+      });
+    }
+
+    this.items.set(nuevos);
+    if (ajustes > 0) {
+      this.toast.mostrar('Ajustamos tu carrito según el stock disponible.', 'warning', 4500);
+    } else if (preciosCambiados) {
+      this.toast.mostrar('Actualizamos algunos precios de tu carrito.', 'info', 4000);
+    }
+  }
+
+  private cambiarCantidadItem(productoId: number, nuevaCantidad: number): void {
+    this.items.update((lista) =>
+      lista.map((i) =>
+        i.producto_id === productoId
+          ? { ...i, cantidad: nuevaCantidad, subtotal: i.precio_venta * nuevaCantidad }
+          : i
+      )
+    );
+  }
+
+  private eliminarItem(item: ItemCarrito): void {
+    this.items.update((lista) => lista.filter((i) => i.producto_id !== item.producto_id));
+    this.toast.mostrar(`${item.nombre} eliminado del carrito`, 'info');
   }
 
   private guardarLocal(lista: ItemCarrito[]): void {
-    localStorage.setItem(this.storageKey, JSON.stringify(lista));
+    try {
+      localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lista));
+    } catch {
+      /* almacenamiento lleno o bloqueado: el carrito sigue funcionando en memoria */
+    }
   }
 
   private leerLocal(): ItemCarrito[] {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      return raw ? JSON.parse(raw) : [];
+      const raw = localStorage.getItem(CLAVE_CARRITO);
+      const datos = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(datos)) return [];
+      // Sanea lo guardado: ignora entradas corruptas y recalcula subtotales
+      return datos
+        .filter((i) => i && Number.isFinite(Number(i.producto_id)) && Number(i.cantidad) > 0)
+        .map((i) => {
+          const precio = Number(i.precio_venta) || 0;
+          const stock = Math.max(0, Number(i.stock) || 0);
+          const cantidad = Math.min(Math.floor(Number(i.cantidad)), stock || Number.MAX_SAFE_INTEGER);
+          return {
+            producto_id: Number(i.producto_id),
+            nombre: String(i.nombre ?? ''),
+            precio_venta: precio,
+            stock,
+            imagen_url: i.imagen_url ?? null,
+            cantidad,
+            subtotal: precio * cantidad,
+          } as ItemCarrito;
+        });
     } catch {
       return [];
     }
-  }
-
-  private mostrarAviso(texto: string, tipo: 'success' | 'warning'): void {
-    this.notificacion.set({ texto, tipo });
-    setTimeout(() => {
-      if (this.notificacion()?.texto === texto) {
-        this.notificacion.set(null);
-      }
-    }, 3000);
   }
 }
