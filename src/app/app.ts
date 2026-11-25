@@ -44,9 +44,9 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
 
   readonly tienda = TIENDA;
   readonly whatsappRapidoUrl = urlWhatsapp(
-    '¡Hola Supermercado Cataluña! 👋 Quiero hacer un pedido a domicilio en Yopal.'
+    '¡Hola Supermercado Cataluña! Quiero hacer un pedido en Yopal.'
   );
-  readonly whatsappFlotanteUrl = urlWhatsapp('¡Hola Supermercado Cataluña! 👋 Necesito ayuda con un pedido.');
+  readonly whatsappFlotanteUrl = urlWhatsapp('¡Hola Supermercado Cataluña!  Necesito ayuda con un pedido.');
 
 
 

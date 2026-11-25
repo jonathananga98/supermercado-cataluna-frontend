@@ -133,3 +133,211 @@
   border-color: #d97706 !important;
   color: #92400e !important;
 }
+
+
+.hero-badge-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.hero-badge-inline.abierto {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+/* Compactar cabecera solo en pantallas móviles (celulares y tablets) */
+@media (max-width: 991.98px) {
+  .navbar-cataluna .container {
+    gap: 4px;
+  }
+
+  .navbar-cataluna .navbar-brand {
+    margin-right: 0 !important;
+    gap: 6px !important;
+  }
+
+  .navbar-cataluna .navbar-brand svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .navbar-cataluna .navbar-brand span:first-child {
+    font-size: 0.6rem !important;
+    letter-spacing: 1px !important;
+  }
+
+  .navbar-cataluna .navbar-brand span:last-child {
+    font-size: 0.95rem !important;
+  }
+
+  .navbar-cataluna .navbar-nav {
+    gap: 6px !important;
+  }
+
+  .navbar-cataluna .navbar-nav .btn {
+    padding: 4px 10px !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* Quitar espacio muerto entre navbar y banner en celular */
+  .container.my-4 {
+    margin-top: 0.6rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+}
+
+/* Diseño compacto de 2 columnas en celulares */
+@media (max-width: 575.98px) {
+  .card-producto {
+    padding: 0.65rem !important;
+    border-radius: 14px !important;
+  }
+
+  .producto-img-box {
+    height: 115px !important;
+    margin-bottom: 0.4rem !important;
+  }
+
+  .producto-cat-tag {
+    font-size: 0.65rem !important;
+  }
+
+  .producto-titulo {
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+    min-height: 2em;
+  }
+
+  .producto-precio {
+    font-size: 0.95rem !important;
+  }
+
+  .badge-stock {
+    font-size: 0.65rem !important;
+    padding: 2px 6px !important;
+  }
+
+  .card-producto button {
+    padding: 0.38rem 0.5rem !important;
+    font-size: 0.8rem !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .whatsapp-float,
+  .btn-whatsapp-float {
+    width: 44px !important;
+    height: 44px !important;
+    bottom: 12px !important;
+    right: 12px !important;
+    font-size: 1.25rem !important;
+  }
+}
+
+/* === TARJETA ORIGINAL SIN PLATICO Y CON FONDO SUAVE === */
+.card-producto {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f9f5 100%) !important;
+  border: 1px solid #d9ebe0 !important;
+  border-radius: 16px !important;
+  padding: 0.9rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-producto:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(21, 128, 61, 0.12);
+  border-color: #86efac !important;
+}
+
+/* Quitar el platico beige y fundir el fondo blanco de las fotos */
+.producto-img-box {
+  position: relative;
+  height: 165px;
+  background: radial-gradient(circle, #ffffff 45%, #eef7f1 100%) !important;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.producto-img-box::before,
+.producto-img-box::after {
+  display: none !important;
+  content: none !important;
+}
+
+.producto-img-box img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 0.25s ease;
+}
+
+.card-producto:hover .producto-img-box img {
+  transform: scale(1.06);
+}
+
+/* Ajustes de 2 columnas en celular */
+@media (max-width: 575.98px) {
+  .card-producto {
+    padding: 0.65rem !important;
+    border-radius: 14px !important;
+  }
+
+  .producto-img-box {
+    height: 115px !important;
+    padding: 6px;
+    margin-bottom: 0.45rem;
+  }
+
+  .producto-cat-tag {
+    font-size: 0.65rem !important;
+  }
+
+  .producto-titulo {
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+    min-height: 2em;
+  }
+
+  .producto-precio {
+    font-size: 0.98rem !important;
+  }
+
+  .badge-stock {
+    font-size: 0.65rem !important;
+    padding: 2px 6px !important;
+  }
+
+  .btn-agregar-carrito {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  .whatsapp-float,
+  .btn-whatsapp-float,
+  a[href*="wa.me"].position-fixed {
+    width: 44px !important;
+    height: 44px !important;
+    bottom: 12px !important;
+    right: 12px !important;
+  }
+}

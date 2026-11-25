@@ -31,7 +31,7 @@
     </a>
     
 
-    <div class="d-flex mx-auto col-12 col-lg-5 my-2 my-lg-0">
+    <div class="d-flex mx-auto col-12 col-lg-5 mt-2 mb-0 my-lg-0 order-3 order-lg-2">
       <div class="position-relative flex-grow-1 me-2">
        <input
           #cajaBusqueda
@@ -66,7 +66,7 @@
                   <div class="fw-bold text-dark small text-truncate">{{ item.nombre }}</div>
                   <div class="text-muted" style="font-size: 0.72rem;">
                     {{ item.categoria_nombre || 'General' }} ·
-                    <span class="text-success fw-bold">${{ item.precio_venta | number:'1.2-2' }}</span>
+                    <span class="text-success fw-bold">${{ item.precio_venta | number:'1.0-0' }}</span>
                   </div>
                 </div>
                 <button
@@ -97,7 +97,7 @@
       </button>
     </div>
 
-    <div class="navbar-nav ms-auto align-items-center flex-row gap-2">
+    <div class="navbar-nav ms-auto align-items-center flex-row gap-2 order-2 order-lg-3">
      <button
         class="btn btn-warning btn-sm me-2 position-relative fw-semibold px-3 rounded-pill shadow-sm"
         (click)="carritoService.abierto.set(true)"
@@ -138,12 +138,7 @@
     (mouseleave)="reanudarSlide()"
   >
     <div #hero class="hero-stage position-relative">
-      <!-- Badge flotante: Abierto / Cerrado según la hora de Colombia -->
-      <div class="hero-badge" [class.abierto]="horario.abierto()" role="status" aria-live="polite">
-        <span class="hero-dot" aria-hidden="true"></span>
-        <span>{{ horario.texto() }}</span>
-      </div>
-
+     
       <div class="carousel-indicators hero-indicators mb-2">
         @for (banner of banners; track $index) {
           <button
@@ -186,8 +181,17 @@
     <!-- Doble CTA -->
     <div class="hero-cta">
       <div class="hero-cta-texto">
-        <strong>Tu mercado, sin salir de casa</strong>
-        <span>Pide en línea y recibe en Yopal. También puedes comprar como invitado.</span>
+
+
+         <!-- Badge flotante: Abierto / Cerrado según la hora de Colombia -->
+     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <strong>Tu mercado, sin salir de casa</strong>
+      <div class="hero-badge-inline" [class.abierto]="horario.abierto()" role="status" aria-live="polite">
+        <span class="hero-dot" aria-hidden="true"></span>
+        <span>{{ horario.texto() }}</span>
+      </div>
+    </div>
+    <span>Pide en línea y recibe en Yopal. También puedes comprar como invitado.</span>
       </div>
       <div class="hero-cta-botones">
         <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" (click)="verProductos()">
@@ -251,7 +255,7 @@
   }
 
   @if (!cargando() && !error()) {
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 g-md-3">
      @for (producto of productosPaginados(); track producto.id) {
         <div class="col">
           <div class="card-producto">
@@ -271,7 +275,7 @@
             <div>
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <span class="producto-precio">
-                  ${{ producto.precio_venta | number:'1.2-2' }}
+                  ${{ producto.precio_venta | number:'1.0-0' }}
                 </span>
                 <span
                   class="badge-stock"
@@ -399,7 +403,7 @@
         />
         <div class="flex-grow-1">
           <div class="fw-bold text-dark small lh-sm mb-1">{{ item.nombre }}</div>
-          <div class="text-success fw-bold small">${{ item.subtotal | number:'1.2-2' }}</div>
+          <div class="text-success fw-bold small">${{ item.subtotal | number:'1.0-0' }}</div>
 
           <div class="d-flex align-items-center gap-2 mt-2">
             <button
@@ -462,7 +466,7 @@
 
       <div class="d-flex justify-content-between align-items-center mb-3">
         <span class="text-muted fw-semibold">Total estimado:</span>
-        <span class="fs-4 fw-bold text-success">${{ carritoService.totalGeneral() | number:'1.2-2' }}</span>
+        <span class="fs-4 fw-bold text-success">${{ carritoService.totalGeneral() | number:'1.0-0' }}</span>
       </div>
       <button
         type="button"
