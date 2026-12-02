@@ -11,6 +11,8 @@ export interface ItemCarrito {
   imagen_url: string | null;
   cantidad: number;
   subtotal: number;
+  /** Ítem de servicio (ej. Cava + Hielo, depósito de envase): no existe en el catálogo ni descuenta stock. */
+  extra?: boolean;
 }
 
 const CLAVE_CARRITO = 'cataluna_carrito';
@@ -137,6 +139,7 @@ export class CarritoService {
 
     const nuevos: ItemCarrito[] = [];
     for (const item of actuales) {
+      if (item.extra) { nuevos.push(item); continue; } // los servicios no viven en el catálogo
       const real = porId.get(item.producto_id);
       const stock = real ? Number(real.stock) || 0 : 0;
       if (!real || stock <= 0) {
@@ -209,6 +212,7 @@ export class CarritoService {
             imagen_url: i.imagen_url ?? null,
             cantidad,
             subtotal: precio * cantidad,
+            ...(i.extra === true ? { extra: true } : {}),
           } as ItemCarrito;
         });
     } catch {

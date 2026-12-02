@@ -53,22 +53,37 @@ import { ToastService } from '../services/toast';
               <div class="mb-3">
                 <label class="form-label small fw-bold text-uppercase text-muted">Correo (opcional)</label>
                 <input type="email" name="email" class="form-control bg-light border-0 py-2" autocomplete="email"
-                  placeholder="tucorreo@ejemplo.com" [(ngModel)]="email" />
+                  placeholder="tucorreo&#64;ejemplo.com" [(ngModel)]="email" />
               </div>
             } @else {
               <div class="mb-3">
                 <label class="form-label small fw-bold text-uppercase text-muted">Teléfono o correo *</label>
                 <input type="text" name="identificador" class="form-control bg-light border-0 py-2" autocomplete="username"
-                  placeholder="310 123 4567 o tucorreo@ejemplo.com" [(ngModel)]="identificador" />
+                  placeholder="310 123 4567 o tucorreo&#64;ejemplo.com" [(ngModel)]="identificador" />
               </div>
             }
 
-            <div class="mb-4">
+            <div class="mb-3">
               <label class="form-label small fw-bold text-uppercase text-muted">Contraseña *</label>
               <input type="password" name="password" class="form-control bg-light border-0 py-2"
                 [attr.autocomplete]="modo === 'login' ? 'current-password' : 'new-password'"
                 [placeholder]="modo === 'registro' ? 'Mínimo 6 caracteres' : 'Tu contraseña'" [(ngModel)]="password" />
             </div>
+
+            @if (modo === 'registro') {
+              <div class="form-check mb-4">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  name="aceptaDatos"
+                  id="chkHabeasDataRegistro"
+                  [(ngModel)]="aceptaDatos"
+                />
+                <label class="form-check-label small text-muted" for="chkHabeasDataRegistro">
+                  Autorizo el tratamiento de mis datos personales conforme a la <strong>Política de Privacidad</strong> de Supermercado Cataluña (Ley 1581 de 2012).
+                </label>
+              </div>
+            }
 
             <button type="submit" class="btn btn-success w-100 py-2 fw-bold rounded-3 shadow-sm" [disabled]="cargando()">
               @if (cargando()) {
@@ -103,6 +118,7 @@ export class AuthModal {
   email = '';
   identificador = '';
   password = '';
+  aceptaDatos = false;
 
   cargando = signal(false);
   error = signal<string | null>(null);
@@ -126,9 +142,10 @@ export class AuthModal {
 
     const modo = this.auth.modal();
     if (modo === 'registro') {
-      if (!this.nombre.trim()) return this.fallo('Ingresa tu nombre.');
+      if (!this.nombre.trim()) return this.fallo('Ingresa tu nombre completo.');
       if (!this.telefono.trim() && !this.email.trim()) return this.fallo('Ingresa tu teléfono o tu correo.');
       if (this.password.length < 6) return this.fallo('La contraseña debe tener al menos 6 caracteres.');
+      if (!this.aceptaDatos) return this.fallo('Debes autorizar el tratamiento de tus datos personales para crear tu cuenta.');
     } else {
       if (!this.identificador.trim() || !this.password) return this.fallo('Ingresa tu teléfono/correo y tu contraseña.');
     }
@@ -158,7 +175,7 @@ export class AuthModal {
         this.cargando.set(false);
         this.error.set(
           err?.status === 0
-            ? 'No se pudo conectar con el servidor. Verifica que Django esté corriendo.'
+            ? 'No se pudo conectar con el servidor. Verifica tu conexión a internet e intenta de nuevo.'
             : err?.error?.error || 'No pudimos completar la solicitud. Intenta de nuevo.'
         );
       },
@@ -171,6 +188,7 @@ export class AuthModal {
 
   private limpiar(): void {
     this.nombre = this.telefono = this.email = this.identificador = this.password = '';
+    this.aceptaDatos = false;
     this.error.set(null);
   }
 }

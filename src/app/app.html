@@ -2,7 +2,15 @@
 <div class="topbar-cataluna">
   <div class="container d-flex flex-wrap justify-content-center justify-content-md-between align-items-center">
     <span class="topbar-item"><i class="bi bi-clock-fill"></i>{{ tienda.horarioTexto }}</span>
-    <span class="topbar-item"><i class="bi bi-geo-alt-fill"></i>{{ tienda.ciudad }}</span>
+    <a
+  href="https://www.google.com/maps/search/?api=1&query=5.316865,-72.394703"
+  target="_blank"
+  rel="noopener"
+  class="text-white text-decoration-none"
+  title="Ver ubicación en Google Maps"
+>
+  <i class="bi bi-geo-alt-fill text-success me-1"></i>Yopal, Casanare
+</a>
     <a class="topbar-item topbar-link" [href]="whatsappRapidoUrl" target="_blank" rel="noopener">
       <i class="bi bi-whatsapp"></i>WhatsApp {{ tienda.whatsappVisible }}
     </a>
@@ -15,7 +23,7 @@
     <a
       class="navbar-brand fw-bold d-flex align-items-center gap-2"
       href="#"
-      (click)="$event.preventDefault(); busqueda.set(''); categoriaActiva.set('TODAS'); cargarProductos()"
+      (click)="$event.preventDefault(); busqueda.set(''); categoriaActiva.set('TODAS'); cargarProductos(true)"
     >
       <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M19 13C19 8.5 14.5 6 11 7C11 11 14 13.5 19 13Z" fill="#22c55e"/>
@@ -96,34 +104,50 @@
         <i class="bi bi-search"></i>
       </button>
     </div>
-
-    <div class="navbar-nav ms-auto align-items-center flex-row gap-2 order-2 order-lg-3">
-     <button
-        class="btn btn-warning btn-sm me-2 position-relative fw-semibold px-3 rounded-pill shadow-sm"
+  <div class="navbar-nav ms-auto align-items-center flex-row flex-nowrap gap-1 gap-sm-2 order-2 order-lg-3" [class.nav-con-sesion]="!!auth.usuario()">
+      <button
+        type="button"
+        class="btn btn-warning btn-sm me-1 me-sm-2 position-relative fw-semibold px-2 px-sm-3 rounded-pill shadow-sm d-inline-flex align-items-center gap-1"
         (click)="carritoService.abierto.set(true)"
       >
-        <i class="bi bi-cart-fill"></i> Carrito
+        <i class="bi bi-cart-fill"></i>
+        <span>Carrito</span>
         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
           {{ carritoService.cantidadTotal() }}
         </span>
       </button>
 
       @if (auth.usuario(); as u) {
-        <span class="saludo-usuario d-none d-md-inline-flex align-items-center gap-1 fw-semibold small">
-          <i class="bi bi-person-check-fill text-success"></i>Hola, {{ u.nombre.split(' ')[0] }}
-        </span>
-        <button class="btn btn-outline-light btn-sm rounded-pill px-3" (click)="auth.logout(); toast.mostrar('Sesión cerrada', 'info')">
-          <i class="bi bi-box-arrow-right me-1"></i>Salir
+        <button
+          type="button"
+          class="saludo-usuario btn-mi-cuenta"
+          [attr.aria-label]="'Abrir Mi cuenta de ' + u.nombre"
+          title="Mi cuenta: pedidos y compras"
+          (click)="abrirCuenta()"
+        >
+          <i class="bi bi-person-check-fill text-success"></i>
+          <span class="d-none d-md-inline">Hola,</span>
+          <span class="mi-cuenta-nombre">{{ u.nombre }}</span>
+          <span class="mi-cuenta-pista d-none d-lg-inline">· Mi cuenta</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-light btn-sm rounded-pill px-2 px-sm-3 d-inline-flex align-items-center text-nowrap"
+          (click)="auth.logout(); toast.mostrar('Sesión cerrada', 'info')"
+        >
+          <i class="bi bi-box-arrow-right me-lg-1"></i>
+          <span class="d-none d-sm-inline">Salir</span>
         </button>
       } @else {
-        <button class="btn btn-outline-light btn-sm rounded-pill px-3" (click)="auth.modal.set('login')">
+        <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-2 px-sm-3" (click)="auth.modal.set('login')">
           Entrar
         </button>
-        <button class="btn btn-success btn-sm rounded-pill px-3 shadow-sm fw-semibold" (click)="auth.modal.set('registro')">
+        <button type="button" class="btn btn-success btn-sm rounded-pill px-2 px-sm-3 shadow-sm fw-semibold" (click)="auth.modal.set('registro')">
           Registrarse
         </button>
       }
     </div>
+   
   </div>
 </nav>
 
@@ -155,12 +179,31 @@
         [style.transform]="'translateX(-' + (slideActual() * 100) + '%)'"
       >
         @for (banner of banners; track $index) {
-          <div class="hero-slide" [class.activa]="slideActual() === $index">
-            <a href="#" (click)="$event.preventDefault(); seleccionarCategoria(banner.categoria); verProductos()">
+          <div class="hero-slide" [class.activa]="slideActual() === $index" [class.fiesta-slide]="esBannerFiesta(banner)">
+            <a href="#" (click)="$event.preventDefault(); alHacerClicBanner(banner)">
               <div class="hero-parallax">
                 <img [src]="banner.imagen" class="d-block w-100" [alt]="banner.alt">
               </div>
             </a>
+
+            @if (esBannerFiesta(banner)) {
+              <!-- Capa Modo Fiesta: hielo + chispas (no captura clics) y botón de acción -->
+              <div class="fiesta-fx" aria-hidden="true">
+                @for (p of particulasFiesta; track $index) {
+                  <span
+                    class="fiesta-particula"
+                    [class.hielo]="p.tipo === 'hielo'"
+                    [class.chispa]="p.tipo === 'chispa'"
+                    [style.left.%]="p.izq"
+                    [style.width.px]="p.tam"
+                    [style.height.px]="p.tam"
+                    [style.animation-delay.s]="p.retraso"
+                    [style.animation-duration.s]="p.duracion"
+                  ></span>
+                }
+              </div>
+             
+            }
           </div>
         }
       </div>
@@ -205,38 +248,90 @@
   </div>
   <!-- === FIN DEL SLIDER === -->
 
-  <!-- Filtros de Categorías con el diseño original -->
-  <div id="catalogo" class="categorias-scroll mb-4">
-    <a
-      href="#"
-      class="btn-categoria"
-      [class.activa]="categoriaActiva() === 'TODAS'"
-      (click)="$event.preventDefault(); seleccionarCategoria('TODAS')"
-    >
-      <i class="bi bi-grid-fill"></i> Todos ({{ todosLosProductos().length }})
-    </a>
-
-    @for (cat of categorias(); track cat) {
-      <a
-        href="#"
-        class="btn-categoria"
-        [class.activa]="categoriaActiva() === cat"
-        (click)="$event.preventDefault(); seleccionarCategoria(cat)"
+ <!-- Carrusel de Departamentos Circulares 3D -->
+  <div id="catalogo" class="departamentos-sticky-wrap mb-4">
+    <div class="departamentos-carrusel-box">
+      <button
+        type="button"
+        class="dept-flecha izq d-none d-md-flex"
+        aria-label="Deslizar departamentos a la izquierda"
+        (click)="desplazarGondola(carruselDepts, -1)"
       >
-        <i class="bi" [ngClass]="getIconoCategoria(cat)"></i> {{ cat }}
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      <div #carruselDepts class="departamentos-scroll">
+        <a
+          href="#"
+          class="dept-card"
+          [class.activa]="categoriaActiva() === 'TODAS'"
+          (click)="$event.preventDefault(); seleccionarCategoria('TODAS')"
+        >
+          <span class="dept-circulo">
+            <i class="bi bi-grid-fill"></i>
+          </span>
+          <span class="dept-nombre">Todos</span>
+          <span class="dept-contador">{{ todosLosProductos().length }}</span>
+        </a>
+      
+        <a
+        href="#"
+        class="dept-card dept-fiesta"
+       (click)="$event.preventDefault(); modalFiestaAbierto.set(true)"
+      >
+        <span class="dept-circulo">
+          <i class="bi bi-fire"></i>
+        </span>
+        <span class="dept-nombre">Modo Fiesta</span>
+        <span class="dept-contador">Cavas</span>
       </a>
-    }
+        
+        @for (cat of categorias(); track cat) {
+          <a
+            href="#"
+            class="dept-card"
+            [class.activa]="categoriaActiva() === cat"
+            (click)="$event.preventDefault(); seleccionarCategoria(cat)"
+          >
+            <span class="dept-circulo">
+              <i class="bi" [ngClass]="getIconoCategoria(cat)"></i>
+            </span>
+            <span class="dept-nombre">{{ cat | titlecase }}</span>
+          </a>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="dept-flecha der d-none d-md-flex"
+        aria-label="Deslizar departamentos a la derecha"
+        (click)="desplazarGondola(carruselDepts, 1)"
+      >
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
   </div>
 
-  <!-- Encabezado de sección -->
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-bold text-dark m-0">
-      {{ categoriaActiva() === 'TODAS' ? 'Catálogo Completo' : categoriaActiva() }}
-      <span class="text-muted fs-6 fw-normal">({{ productosFiltrados().length }} productos)</span>
-    </h5>
+ <!-- Encabezado principal del catálogo -->
+  <div id="catalogo-cabecera" class="catalogo-header-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex align-items-center gap-2">
+      <span class="catalogo-icono-principal">
+        <i class="bi" [ngClass]="categoriaActiva() === 'TODAS' ? 'bi-shop-window' : getIconoCategoria(categoriaActiva())"></i>
+      </span>
+      <div>
+        <h4 class="catalogo-titulo-principal m-0">
+          {{ categoriaActiva() === 'TODAS' ? 'Catálogo Completo' : (categoriaActiva() | titlecase) }}
+        </h4>
+        <small class="text-muted">Explora nuestras góndolas o filtra por departamento</small>
+      </div>
+      <span class="catalogo-badge-total ms-1">
+        {{ productosFiltrados().length }} productos
+      </span>
+    </div>
+
     @if (busqueda() || categoriaActiva() !== 'TODAS') {
-      <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" (click)="busqueda.set(''); categoriaActiva.set('TODAS'); cargarProductos()">
-        Limpiar filtros
+      <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" (click)="busqueda.set(''); categoriaActiva.set('TODAS'); cargarProductos(true)">
+        <i class="bi bi-x-circle me-1"></i>Limpiar filtros
       </button>
     }
   </div>
@@ -254,100 +349,161 @@
     </div>
   }
 
-  @if (!cargando() && !error()) {
-  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2 g-md-3">
-     @for (producto of productosPaginados(); track producto.id) {
-        <div class="col">
-          <div class="card-producto">
-            <div>
-              <div class="producto-img-box" style="height: 185px;">
-                <img
-                  [src]="getImagenUrl(producto.imagen_url)"
-                  [alt]="producto.nombre"
-                />
-              </div>
-              <div class="producto-cat-tag">
-                {{ producto.categoria_nombre || '- SIN DEPARTAMENTO -' }}
-              </div>
-              <div class="producto-titulo">{{ producto.nombre }}</div>
-            </div>
+@if (!cargando() && !error()) {
+    <!-- Ficha flotante reutilizable (sin caja ni base beige, con botón '+' circular) -->
+    <ng-template #fichaFlotante let-producto>
+      <div class="ficha-flotante" [class.sin-stock]="producto.stock === 0">
+        <div class="ficha-img-box">
+          @if (producto.stock === 0) {
+            <span class="badge-estado agotado">Agotado</span>
+          } @else if (producto.stock <= 3) {
+            <span class="badge-estado bajo">¡Quedan {{ producto.stock }}!</span>
+          }
 
-            <div>
-              <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="producto-precio">
-                  ${{ producto.precio_venta | number:'1.0-0' }}
-                </span>
-                <span
-                  class="badge-stock"
-                  [class.bajo]="producto.stock <= 3 && producto.stock > 0"
-                  [style.background-color]="producto.stock === 0 ? '#fee2e2' : null"
-                  [style.color]="producto.stock === 0 ? '#991b1b' : null"
-                >
-                  {{ producto.stock > 3 ? 'Stock: ' + producto.stock : (producto.stock > 0 ? '¡Quedan ' + producto.stock + '!' : 'Agotado') }}
-                </span>
-              </div>
+          <img
+            [src]="getImagenUrl(producto.imagen_url)"
+            [alt]="producto.nombre"
+            loading="lazy"
+            decoding="async"
+          />
 
-             <button
-                class="btn-agregar-carrito w-100 py-2"
-                [disabled]="producto.stock === 0"
-                [style.opacity]="producto.stock === 0 ? '0.55' : '1'"
-                (click)="carritoService.agregarProducto(producto)"
+          <button
+            type="button"
+            class="btn-plus-flotante"
+            [disabled]="producto.stock === 0"
+            [attr.aria-label]="'Agregar ' + producto.nombre"
+            (click)="carritoService.agregarProducto(producto)"
+          >
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+
+        <div class="ficha-meta">
+          <div class="ficha-precio">${{ producto.precio_venta | number:'1.0-0' }}</div>
+          <div class="ficha-nombre" [title]="producto.nombre">{{ producto.nombre }}</div>
+        </div>
+      </div>
+    </ng-template>
+
+    @if (modoGondolas()) {
+      <!-- MODO GÓNDOLAS HORIZONTALES (estilo Rappi) -->
+      <div class="gondolas-wrapper">
+        @for (gondola of gondolasPorCategoria(); track gondola.nombre) {
+          <section class="gondola-seccion">
+           <div class="gondola-header">
+              <div class="gondola-titulo-wrap">
+                <span class="gondola-icono-badge">
+                  <i class="bi" [ngClass]="getIconoCategoria(gondola.nombre)"></i>
+                </span>
+                <h2 class="gondola-titulo">{{ gondola.nombre | titlecase }}</h2>
+              </div>
+              <button
+                type="button"
+                class="btn-ver-todo"
+                (click)="verCategoriaCompleta(gondola.nombre)"
               >
-                <i class="bi bi-cart-plus"></i>
-                {{ producto.stock > 0 ? 'Agregar' : 'Agotado' }}
+                <span>Ver todo ({{ gondola.total }})</span>
+                <i class="bi bi-chevron-right"></i>
               </button>
             </div>
+
+            <div class="gondola-carrusel-wrap">
+              <button
+                type="button"
+                class="gondola-flecha izq d-none d-md-flex"
+                aria-label="Deslizar a la izquierda"
+                (click)="desplazarGondola(carrusel, -1)"
+              >
+                <i class="bi bi-chevron-left"></i>
+              </button>
+
+              <div #carrusel class="gondola-carrusel">
+                @for (producto of gondola.productos; track producto.id) {
+                  <div class="gondola-item">
+                    <ng-container
+                      [ngTemplateOutlet]="fichaFlotante"
+                      [ngTemplateOutletContext]="{ $implicit: producto }"
+                    />
+                  </div>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="gondola-flecha der d-none d-md-flex"
+                aria-label="Deslizar a la derecha"
+                (click)="desplazarGondola(carrusel, 1)"
+              >
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          </section>
+        }
+      </div>
+    } @else {
+      <!-- MODO CUADRÍCULA (al filtrar categoría o buscar) -->
+      <div id="grilla-productos" class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 grilla-compacta">
+        @for (producto of productosPaginados(); track producto.id) {
+          <div class="col">
+            <ng-container
+              [ngTemplateOutlet]="fichaFlotante"
+              [ngTemplateOutletContext]="{ $implicit: producto }"
+            />
           </div>
-        </div>
-      } @empty {
-        <div class="col-12 text-center py-5">
-          <p class="text-muted fs-5">No se encontraron productos con ese filtro.</p>
-        </div>
-      }
-    </div>
-  }
-</div>
+        } @empty {
+          <div class="col-12 text-center py-5">
+            <p class="text-muted fs-5">No se encontraron productos con ese filtro.</p>
+          </div>
+        }
+      </div>
+    }
+  } 
 
 <!-- Paginación del Catálogo -->
-@if (totalPaginas() > 1) {
-  <nav aria-label="Paginación de productos" class="my-5 d-flex flex-column align-items-center gap-2">
-    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+@if (!modoGondolas() && totalPaginas() > 1) {
+  <nav id="paginacion-catalogo" aria-label="Paginación de productos" class="paginacion-catalogo my-5">
+    <div class="pag-fila">
       <button
         type="button"
-        class="btn btn-light border rounded-pill px-3 py-2 fw-semibold shadow-sm"
+        class="pag-btn pag-btn-nav"
+        aria-label="Página anterior"
         [disabled]="paginaActual() === 1"
         (click)="irAPagina(paginaActual() - 1)"
       >
-        Anterior
+        <i class="bi bi-chevron-left small me-1"></i>Anterior
       </button>
 
-      @for (pag of paginasVisibles(); track $index) {
-        @if (pag === '...') {
-          <span class="px-2 text-muted fw-bold">...</span>
-        } @else {
-          <button
-            type="button"
-            class="btn rounded-circle fw-bold shadow-sm d-flex align-items-center justify-content-center"
-            style="width: 40px; height: 40px;"
-            [ngClass]="paginaActual() === pag ? 'btn-dark text-white' : 'btn-white border text-dark'"
-            (click)="irAPagina(pag)"
-          >
-            {{ pag }}
-          </button>
+      <div class="pag-numeros">
+        @for (pag of paginasVisibles(); track $index) {
+          @if (pag === '...') {
+            <span class="pag-puntos" aria-hidden="true">...</span>
+          } @else {
+            <button
+              type="button"
+              class="pag-btn pag-btn-num"
+              [class.activa]="paginaActual() === pag"
+              [attr.aria-current]="paginaActual() === pag ? 'page' : null"
+              [attr.aria-label]="'Ir a la página ' + pag"
+              (click)="irAPagina(pag)"
+            >
+              {{ pag }}
+            </button>
+          }
         }
-      }
+      </div>
 
       <button
         type="button"
-        class="btn btn-light border rounded-pill px-3 py-2 fw-semibold shadow-sm"
+        class="pag-btn pag-btn-nav"
+        aria-label="Página siguiente"
         [disabled]="paginaActual() === totalPaginas()"
         (click)="irAPagina(paginaActual() + 1)"
       >
-        Siguiente <i class="bi bi-chevron-right small ms-1"></i>
+        Siguiente<i class="bi bi-chevron-right small ms-1"></i>
       </button>
     </div>
 
-    <small class="text-muted">
+    <small class="pag-resumen">
       Página <strong>{{ paginaActual() }}</strong> de <strong>{{ totalPaginas() }}</strong>
       ({{ productosFiltrados().length }} productos)
     </small>
@@ -395,12 +551,18 @@
   <div class="p-3 flex-grow-1 overflow-auto">
     @for (item of carritoService.items(); track item.producto_id) {
       <div class="d-flex align-items-center gap-3 p-2 mb-3 border rounded-4 shadow-sm bg-light bg-opacity-50">
-        <img
-          [src]="getImagenUrl(item.imagen_url)"
-          [alt]="item.nombre"
-          class="rounded-3 bg-white p-1 border"
-          style="width: 62px; height: 62px; object-fit: contain;"
-        />
+        @if (item.extra) {
+          <div class="carrito-extra-icono rounded-3 border d-flex align-items-center justify-content-center" aria-hidden="true">
+            <i class="bi" [class.bi-snow2]="item.producto_id === fiesta.idServicio" [class.bi-recycle]="item.producto_id !== fiesta.idServicio"></i>
+          </div>
+        } @else {
+          <img
+            [src]="getImagenUrl(item.imagen_url)"
+            [alt]="item.nombre"
+            class="rounded-3 bg-white p-1 border"
+            style="width: 62px; height: 62px; object-fit: contain;"
+          />
+        }
         <div class="flex-grow-1">
           <div class="fw-bold text-dark small lh-sm mb-1">{{ item.nombre }}</div>
           <div class="text-success fw-bold small">${{ item.subtotal | number:'1.0-0' }}</div>
@@ -468,13 +630,25 @@
         <span class="text-muted fw-semibold">Total estimado:</span>
         <span class="fs-4 fw-bold text-success">${{ carritoService.totalGeneral() | number:'1.0-0' }}</span>
       </div>
-      <button
-        type="button"
-        class="btn btn-success w-100 py-2 rounded-3 fw-bold shadow-sm"
-        (click)="abrirCheckout()"
-      >
-        Continuar al pedido <i class="bi bi-arrow-right ms-1"></i>
-      </button>
+     <div class="acciones-dobles-cataluna">
+        <button
+          type="button"
+          class="btn-secundario-compacto claro"
+          (click)="carritoService.abierto.set(false)"
+        >
+          <i class="bi-bag-plus"></i>
+          <span>Seguir mercando</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-primario-compacto"
+          (click)="abrirCheckout()"
+        >
+          <span>Continuar al pedido</span>
+          <i class="bi bi-arrow-right"></i>
+        </button>
+      </div>
     </div>
   }
 </div>
@@ -623,6 +797,27 @@
                   }
                 </div>
               }
+             @else {
+            <div class="alert alert-success bg-success bg-opacity-10 border-success border-opacity-25 rounded-3 p-3 mb-3">
+              <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-shop text-success fs-4 mt-1"></i>
+                <div class="flex-grow-1">
+                  <div class="fw-bold text-dark">Punto de recogida: Supermercado Cataluña</div>
+                  <div class="small text-secondary mb-2">
+                    Cra. 14 B # 42-09, Yopal, Casanare · Lun–Dom 7:00 a.m. – 9:00 p.m.
+                  </div>
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=5.316864669173684, -72.39470256332487"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-sm btn-success rounded-pill px-3 fw-semibold"
+                  >
+                    <i class="bi bi-geo-alt-fill me-1"></i>Cómo llegar en Google Maps
+                  </a>
+                </div>
+              </div>
+            </div>
+          }
 
               <div class="mb-3">
                 <label class="form-label small fw-bold text-uppercase text-muted">Nombre completo *</label>
@@ -688,7 +883,31 @@
                   (ngModelChange)="notasPedido.set($event)"
                 ></textarea>
               </div>
-
+            @if (carritoTieneAlcohol()) {
+            <div class="rounded-3 p-3 mb-3 text-white" style="background: #0f172a;">
+              <div class="d-flex align-items-center gap-3 mb-2">
+                <span class="badge rounded-circle bg-white text-dark fw-bold d-inline-flex align-items-center justify-content-center" style="width: 38px; height: 38px; font-size: 0.9rem;">
+                  +18
+                </span>
+                <div class="small lh-sm">
+                  <strong class="d-block">Prohíbese el expendio de bebidas embriagantes a menores de edad.</strong>
+                  <span class="text-white-50">El exceso de alcohol es perjudicial para la salud (Ley 124 de 1994).</span>
+                </div>
+              </div>
+              <div class="form-check pt-2 border-top border-secondary border-opacity-25 mb-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="chkMayorEdad"
+                  [ngModel]="aceptaMayorEdad()"
+                  (ngModelChange)="aceptaMayorEdad.set($event)"
+                />
+                <label class="form-check-label small" for="chkMayorEdad">
+                  Declaro que soy <strong>mayor de 18 años</strong> y presentaré mi documento al recibir.
+                </label>
+              </div>
+            </div>
+          }
               <!-- Checkout híbrido: invitado o con cuenta -->
               @if (auth.usuario(); as u) {
                 <div class="cuenta-box cuenta-activa small">
@@ -758,9 +977,10 @@
                   </div>
 
                   <div class="d-flex justify-content-between align-items-center small mb-2">
-                    <span class="text-muted">
-                      <i class="bi bi-bicycle text-success me-1"></i>Servicio a domicilio
-                    </span>
+                  <span class="text-muted">
+                  <i class="bi me-1 text-success" [ngClass]="tipoEntrega() === 'recoger' ? 'bi-shop' : 'bi-bicycle'"></i>
+                  {{ tipoEntrega() === 'recoger' ? 'Recoger en tienda' : 'Servicio a domicilio' }}
+                </span>
                     <span class="fw-semibold">
                       ${{ costoEnvioCalculado() | number:'1.0-0' }}
                     </span>
@@ -768,7 +988,7 @@
 
                   @if (aplicaDescuentoEnvio()) {
                     <div class="badge bg-success bg-opacity-10 text-success w-100 py-2 mb-2 fw-semibold">
-                      <i class="bi bi-stars me-1"></i>¡Bono aplicado por compra grande!
+                      <i class="bi bi-stars me-1"></i>¡Descuento aplicado en la entrega!
                     </div>
                   }
 
@@ -803,9 +1023,265 @@
   </div>
 }
 
+<!-- ===================== MODO FIESTA: Armar mi Cava ===================== -->
+@if (modalFiestaAbierto()) {
+  <div class="fiesta-overlay" (click)="cerrarModalFiesta()">
+    <div
+      class="fiesta-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fiestaTitulo"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="fiesta-header">
+        <div>
+          <span class="fiesta-kicker"><i class="bi bi-fire"></i> MODO FIESTA <i class="bi bi-snow2"></i></span>
+          <h2 id="fiestaTitulo" class="fiesta-titulo">Arma tu cava de {{ fiesta.totalBotellas }} botellas</h2>
+          <p class="fiesta-sub">Elige tus cervezas, agrega los extras y mira el total al instante.</p>
+        </div>
+        <button type="button" class="fiesta-cerrar" (click)="cerrarModalFiesta()" aria-label="Cerrar">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="fiesta-body">
+        <div class="fiesta-main">
+
+          <!-- Paso 1: modalidad -->
+          <section class="fiesta-seccion">
+            <h3 class="fiesta-paso"><span>1</span>¿Cómo quieres tu cava?</h3>
+            <div class="fiesta-modos">
+              <button type="button" class="fiesta-modo" [class.activo]="modoCava() === 'una'"
+                [attr.aria-pressed]="modoCava() === 'una'" (click)="cambiarModoCava('una')">
+                <i class="bi bi-cup-straw"></i>
+                <strong>Una sola marca</strong>
+                <small>{{ fiesta.totalBotellas }} botellas de la misma cerveza</small>
+              </button>
+              <button type="button" class="fiesta-modo" [class.activo]="modoCava() === 'surtida'"
+                [attr.aria-pressed]="modoCava() === 'surtida'" (click)="cambiarModoCava('surtida')">
+                <i class="bi bi-shuffle"></i>
+                <strong>Surtida mitad y mitad</strong>
+                <small>{{ fiesta.totalBotellas / 2 }} + {{ fiesta.totalBotellas / 2 }} de dos marcas distintas</small>
+              </button>
+            </div>
+          </section>
+
+          <!-- Paso 2: cervezas reales del catálogo -->
+          <section class="fiesta-seccion">
+            <h3 class="fiesta-paso">
+              <span>2</span>
+              @if (modoCava() === 'una') { Elige tu cerveza } @else { Elige 2 marcas distintas }
+            </h3>
+
+            @if (modoCava() === 'surtida') {
+              <div class="fiesta-slots">
+                <div class="fiesta-slot" [class.lleno]="productoPrincipal()">
+                  <b>Marca 1</b>
+                  <span>{{ productoPrincipal()?.nombre ?? 'Sin elegir' }}</span>
+                </div>
+                <div class="fiesta-slot" [class.lleno]="productoSecundario()">
+                  <b>Marca 2</b>
+                  <span>{{ productoSecundario()?.nombre ?? 'Sin elegir' }}</span>
+                </div>
+              </div>
+            }
+
+            <div class="fiesta-buscador">
+              <i class="bi bi-search"></i>
+              <input
+                type="search"
+                placeholder="Buscar cerveza…"
+                [value]="busquedaFiesta()"
+                (input)="busquedaFiesta.set($any($event.target).value)"
+                aria-label="Buscar cerveza"
+              />
+            </div>
+
+            @if (cargando() && totalCervezasCatalogo() === 0) {
+              <div class="fiesta-vacio"><span class="spinner-border spinner-border-sm me-2"></span>Cargando cervezas…</div>
+            } @else if (error() && totalCervezasCatalogo() === 0) {
+              <div class="fiesta-vacio">No pudimos cargar el catálogo. Intenta de nuevo en un momento.</div>
+            } @else {
+              <div class="fiesta-cervezas">
+                @for (item of cervezasFiesta(); track item.producto.id) {
+                  <button
+                    type="button"
+                    class="fiesta-cerveza"
+                    [class.elegida]="posicionMarca(item.producto.id) > 0"
+                    [class.agotada]="!item.alcanza"
+                    [attr.aria-pressed]="posicionMarca(item.producto.id) > 0"
+                    (click)="seleccionarMarcaFiesta(item)"
+                  >
+                    @if (posicionMarca(item.producto.id) > 0) {
+                      <span class="fiesta-check">
+                        @if (modoCava() === 'surtida') { {{ posicionMarca(item.producto.id) }} } @else { <i class="bi bi-check-lg"></i> }
+                      </span>
+                    }
+                    <img [src]="getImagenUrl(item.producto.imagen_url)" [alt]="item.producto.nombre" loading="lazy" />
+                    <span class="fiesta-cerveza-nombre">{{ item.producto.nombre }}</span>
+                    <span class="fiesta-cerveza-precio">${{ item.producto.precio_venta | number:'1.0-0' }} <small>c/u</small></span>
+                    @if (item.alcanza) {
+                      <span class="fiesta-stock">{{ item.disponible }} disp.</span>
+                    } @else {
+                      <span class="fiesta-stock sin">
+                        @if (item.disponible <= 0) { Agotada } @else { Solo {{ item.disponible }} }
+                      </span>
+                    }
+                  </button>
+                } @empty {
+                  <div class="fiesta-vacio">
+                    @if (busquedaFiesta()) { No hay cervezas que coincidan con tu búsqueda. }
+                    @else { No hay cervezas disponibles por ahora. }
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- Paso 3: extras -->
+          <section class="fiesta-seccion">
+            <h3 class="fiesta-paso"><span>3</span>Extras opcionales</h3>
+
+            <button type="button" class="fiesta-extra" role="switch"
+              [attr.aria-checked]="incluirHieloCava()" [class.activo]="incluirHieloCava()"
+              (click)="incluirHieloCava.set(!incluirHieloCava())">
+              <i class="bi bi-snow2 fiesta-extra-icono"></i>
+              <span class="fiesta-extra-texto">
+                <strong>Servicio de Cava + Hielo</strong>
+                <small>Te las llevamos bien heladas en cava térmica.</small>
+              </span>
+              <span class="fiesta-extra-precio">
+                @if (fiesta.precioServicioCavaHielo > 0) { +${{ fiesta.precioServicioCavaHielo | number:'1.0-0' }} } @else { GRATIS }
+              </span>
+              <span class="fiesta-switch" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" class="fiesta-extra" role="switch"
+              [attr.aria-checked]="incluirEnvase()" [class.activo]="incluirEnvase()"
+              (click)="incluirEnvase.set(!incluirEnvase())">
+              <i class="bi bi-recycle fiesta-extra-icono"></i>
+              <span class="fiesta-extra-texto">
+                <strong>Depósito de canasta / envase retornable</strong>
+                <small>Actívalo si no tienes envases para intercambiar.</small>
+              </span>
+              <span class="fiesta-extra-precio">
+                @if (fiesta.precioDepositoEnvase > 0) { +${{ fiesta.precioDepositoEnvase | number:'1.0-0' }} } @else { Sin costo }
+              </span>
+              <span class="fiesta-switch" aria-hidden="true"></span>
+            </button>
+          </section>
+        </div>
+
+        <!-- Resumen en tiempo real -->
+        <aside class="fiesta-resumen" aria-live="polite">
+          <h3 class="fiesta-resumen-titulo"><i class="bi bi-receipt me-2"></i>Resumen de tu cava</h3>
+
+          @if (lineasCava().length === 0) {
+            <p class="fiesta-resumen-vacio">Aún no eliges cerveza. Tu desglose aparecerá aquí.</p>
+          }
+          @for (l of lineasCava(); track l.producto.id) {
+            <div class="fiesta-linea">
+              <span><strong>{{ l.cantidad }}×</strong> {{ l.producto.nombre }}</span>
+              <span>${{ l.subtotal | number:'1.0-0' }}</span>
+            </div>
+          }
+          @if (lineasCava().length > 0) {
+            <div class="fiesta-linea sub">
+              <span>Botellas ({{ lineasCava().length * unidadesPorMarca() }} de {{ fiesta.totalBotellas }})</span>
+              <span>${{ subtotalBotellasFiesta() | number:'1.0-0' }}</span>
+            </div>
+          }
+          @if (incluirHieloCava()) {
+            <div class="fiesta-linea extra">
+              <span><i class="bi bi-snow2 me-1"></i>Servicio Cava + Hielo</span>
+              <span>@if (fiesta.precioServicioCavaHielo > 0) { ${{ fiesta.precioServicioCavaHielo | number:'1.0-0' }} } @else { Gratis }</span>
+            </div>
+          }
+          @if (incluirEnvase()) {
+            <div class="fiesta-linea extra">
+              <span><i class="bi bi-recycle me-1"></i>Depósito envase</span>
+              <span>@if (fiesta.precioDepositoEnvase > 0) { ${{ fiesta.precioDepositoEnvase | number:'1.0-0' }} } @else { Sin costo }</span>
+            </div>
+          }
+
+          <div class="fiesta-total">
+            <span>Total de la cava</span>
+            <strong>${{ totalFiesta() | number:'1.0-0' }}</strong>
+          </div>
+
+          @if (mensajeFiesta()) {
+            <div class="fiesta-aviso"><i class="bi bi-info-circle me-1"></i>{{ mensajeFiesta() }}</div>
+          }
+<div class="acciones-dobles-cataluna">
+            <button
+              type="button"
+              class="btn-secundario-compacto oscuro"
+              (click)="cerrarModalFiesta()"
+            >
+              <i class="bi-bag-plus"></i>
+              <span>Seguir mercando</span>
+            </button>
+
+            <button
+              type="button"
+              class="fiesta-agregar btn-primario-fiesta"
+              [disabled]="!cavaLista()"
+              (click)="agregarCavaAlCarrito()"
+            >
+              <i class="bi bi-cart-plus-fill"></i>
+              <span>Agregar Cava</span>
+            </button>
+          </div>
+
+          <small class="fiesta-nota">El envío se calcula al confirmar tu pedido.</small>
+        </aside>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Barra inferior pegada del carrito -->
+@if (
+  carritoService.cantidadTotal() > 0 &&
+  !carritoService.abierto() &&
+  !checkoutAbierto() &&
+  !modalFiestaAbierto() &&
+  !cuentaAbierta()
+) {
+  <div class="barra-carrito-sticky" role="region" aria-label="Resumen rápido del carrito">
+    <div class="container barra-carrito-inner">
+      <div class="barra-carrito-info">
+        <span class="barra-carrito-icono" aria-hidden="true">
+          <i class="bi bi-cart-fill"></i>
+        </span>
+        <div class="barra-carrito-texto">
+          <span class="barra-carrito-cant">
+            {{ carritoService.cantidadTotal() }}
+            {{ carritoService.cantidadTotal() === 1 ? 'producto' : 'productos' }}
+          </span>
+          <span class="barra-carrito-sep">•</span>
+          <strong class="barra-carrito-total">
+            ${{ carritoService.totalGeneral() | number:'1.0-0' }}
+          </strong>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="barra-carrito-btn"
+        (click)="carritoService.abierto.set(true)"
+      >
+        <span>Ver carrito y pedir</span>
+        <i class="bi bi-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+}
+
 <!-- Botón flotante de WhatsApp -->
 <a
   class="wa-float"
+  [class.con-barra-carrito]="carritoService.cantidadTotal() > 0"
   [href]="whatsappFlotanteUrl"
   target="_blank"
   rel="noopener"
@@ -817,3 +1293,414 @@
 
 <!-- Modal de Entrar / Registrarse -->
 <app-auth-modal />
+
+<!-- Footer Profesional Compacto en Móvil -->
+<footer
+  class="footer-cataluna mt-4 mt-md-5 pt-4 pt-md-5 pb-3 pb-md-4 text-white"
+  [class.con-barra-carrito]="carritoService.cantidadTotal() > 0"
+>
+  <div class="container">
+    <div class="row g-3 g-md-4 pb-3 pb-md-4 border-bottom border-white border-opacity-10">
+      <!-- Columna 1: Marca y Horarios -->
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="d-flex align-items-center justify-content-between justify-content-md-start gap-2 mb-2 mb-md-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="rounded-3 bg-success bg-opacity-25 d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+              <i class="bi bi-cart3 text-warning fs-6"></i>
+            </span>
+            <div>
+              <div class="small text-uppercase text-white-50 lh-1" style="font-size: 0.65rem;">Supermercado</div>
+              <div class="fw-bold fs-6 lh-1 text-white">CATALUÑA</div>
+            </div>
+          </div>
+          <div class="small text-white-75 d-flex d-md-none align-items-center gap-1" style="font-size: 0.75rem;">
+            <i class="bi bi-clock text-warning"></i>
+            <span>7:00 a.m. – 9:00 p.m.</span>
+          </div>
+        </div>
+
+        <p class="small text-white-50 mb-3 d-none d-md-block">
+          Tu mercado fresco, abarrotes y cavas bien heladas en Yopal, Casanare. Pide en línea y recibe a domicilio o recoge en tienda sin costo.
+        </p>
+
+        <div class="small text-white-75 d-none d-md-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-clock text-warning"></i>
+          <span>Lunes a domingo: 7:00 a.m. – 9:00 p.m.</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-1 mt-2">
+          <span class="badge bg-white bg-opacity-10 text-white fw-normal">Efectivo</span>
+          <span class="badge bg-white bg-opacity-10 text-white fw-normal">Nequi</span>
+          <span class="badge bg-white bg-opacity-10 text-white fw-normal">Daviplata</span>
+          <span class="badge bg-white bg-opacity-10 text-white fw-normal">Transferencia</span>
+        </div>
+      </div>
+
+      <!-- Columna 2: Ubicación -->
+      <div class="col-12 col-md-6 col-lg-3">
+        <h6 class="fw-bold text-uppercase small text-warning mb-1 mb-md-3" style="font-size: 0.75rem;">Ubicación</h6>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 d-md-block">
+          <p class="small text-white-50 mb-0 mb-md-2">
+            <i class="bi bi-geo-alt-fill text-success me-1"></i>
+            Cra. 14 B # 42-09, Cataluña 2<span class="d-none d-md-inline"><br /><span class="ms-3">Yopal, Casanare</span></span>
+          </p>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=5.316865,-72.394703"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-sm btn-outline-light rounded-pill px-3 py-1"
+            style="font-size: 0.75rem;"
+          >
+            <i class="bi bi-map me-1"></i>Google Maps
+          </a>
+        </div>
+      </div>
+
+      <!-- Columna 3: Atención (ocupa mitad de pantalla en móvil) -->
+      <div class="col-6 col-md-6 col-lg-3">
+        <h6 class="fw-bold text-uppercase small text-warning mb-2 mb-md-3" style="font-size: 0.75rem;">Atención</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-1 gap-md-2 mb-0">
+          <li>
+            <a href="https://wa.me/573202656464" target="_blank" rel="noopener" class="footer-link d-inline-flex align-items-center gap-1">
+              <i class="bi bi-whatsapp text-success"></i>
+              <span>320 265 6464</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://wa.me/573114506261" target="_blank" rel="noopener" class="footer-link d-inline-flex align-items-center gap-1">
+              <i class="bi bi-whatsapp text-success"></i>
+              <span>311 450 6261</span>
+            </a>
+          </li>
+          <li class="text-white-50 mt-1 d-none d-md-block">
+            <i class="bi bi-truck text-warning me-1"></i>
+            Domicilios en Yopal y recogida en tienda ($0).
+          </li>
+        </ul>
+      </div>
+
+      <!-- Columna 4: Legal (ocupa la otra mitad en móvil) -->
+      <div class="col-6 col-md-6 col-lg-2">
+        <h6 class="fw-bold text-uppercase small text-warning mb-2 mb-md-3" style="font-size: 0.75rem;">Legal</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-1 gap-md-2 mb-0">
+          <li>
+            <button type="button" class="btn btn-link p-0 footer-link text-start small" (click)="modalLegal.set('terminos')">
+              Términos
+            </button>
+          </li>
+          <li>
+            <button type="button" class="btn btn-link p-0 footer-link text-start small" (click)="modalLegal.set('privacidad')">
+              Privacidad
+            </button>
+          </li>
+          <li>
+            <button type="button" class="btn btn-link p-0 footer-link text-start small" (click)="modalLegal.set('alcohol')">
+              Consumo +18
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Aviso Legal de Alcohol -->
+    <div class="py-2 py-md-3 border-bottom border-white border-opacity-10 text-center">
+      <span class="badge bg-dark border border-secondary text-white me-1">+18</span>
+      <small class="text-white-50" style="font-size: 0.72rem;">
+        El exceso de alcohol es perjudicial para la salud (Ley 30/1986). Prohíbese su venta a menores de edad (Ley 124/1994).
+      </small>
+    </div>
+
+    <!-- Franja Final: Copyright + Firma -->
+    <div class="pt-2 pt-md-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start" style="font-size: 0.78rem;">
+      <div class="text-white-50">
+        © 2026 <strong>Supermercado Cataluña</strong> · Yopal, Casanare.
+      </div>
+     <div class="dev-signature" aria-label="Créditos de desarrollo">
+  <span>Desarrollado por</span>
+  <span
+    class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning text-dark fw-bold mx-1"
+    style="width: 21px; height: 21px; font-size: 0.65rem; letter-spacing: -0.5px;"
+  >
+    JA
+  </span>
+  <strong class="dev-signature-name">.dev</strong>
+</div>
+    </div>
+  </div>
+</footer>
+
+<!-- Modal Mi cuenta (solo clientes con sesión): pedidos y compras frecuentes -->
+@if (cuentaAbierta() && auth.usuario(); as u) {
+  <div class="cuenta-overlay" (click)="cerrarCuenta()">
+    <div
+      class="cuenta-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cuenta-titulo"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="cuenta-header">
+        <span class="cuenta-avatar"><i class="bi bi-person-fill"></i></span>
+        <div class="cuenta-id">
+          <h5 id="cuenta-titulo" class="cuenta-nombre">{{ u.nombre }}</h5>
+          <small class="cuenta-sub">Mi cuenta@if (u.telefono) { · {{ u.telefono }} }</small>
+        </div>
+        <button type="button" class="cuenta-cerrar" aria-label="Cerrar Mi cuenta" (click)="cerrarCuenta()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="cuenta-tabs" role="tablist" aria-label="Secciones de Mi cuenta">
+        <button
+          type="button" role="tab" class="cuenta-tab"
+          [class.activa]="cuentaTab() === 'pedidos'"
+          [attr.aria-selected]="cuentaTab() === 'pedidos'"
+          (click)="cuentaTab.set('pedidos')"
+        >
+          <i class="bi bi-receipt"></i><span>Mis pedidos</span>
+          @if (cuentaCargada()) { <span class="cuenta-tab-n">{{ misPedidos().length }}</span> }
+        </button>
+        <button
+          type="button" role="tab" class="cuenta-tab"
+          [class.activa]="cuentaTab() === 'compras'"
+          [attr.aria-selected]="cuentaTab() === 'compras'"
+          (click)="cuentaTab.set('compras')"
+        >
+          <i class="bi bi-arrow-repeat"></i><span>Mis compras</span>
+          @if (cuentaCargada() && comprasRecurrentes().length > 0) { <span class="cuenta-tab-n">{{ comprasRecurrentes().length }}</span> }
+        </button>
+      </div>
+
+      <div class="cuenta-cuerpo" role="tabpanel">
+        @if (!cuentaCargada() && cuentaCargando()) {
+          <div class="cuenta-estado-vacio">
+            <div class="spinner-border text-success" role="status"></div>
+            <p class="mt-2 mb-0">Cargando tu historial...</p>
+          </div>
+        } @else if (!cuentaCargada() && cuentaError()) {
+          <div class="cuenta-estado-vacio">
+            <i class="bi bi-wifi-off cuenta-vacio-icono"></i>
+            <p class="mb-3">{{ cuentaError() }}</p>
+            <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-semibold" (click)="cargarMisPedidos()">
+              <i class="bi bi-arrow-clockwise me-1"></i>Reintentar
+            </button>
+          </div>
+        } @else {
+          @if (cuentaError()) {
+            <div class="cuenta-aviso">
+              <span><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ cuentaError() }}</span>
+              <button type="button" class="cuenta-aviso-btn" (click)="cargarMisPedidos()">Reintentar</button>
+            </div>
+          }
+
+          @if (cuentaTab() === 'pedidos') {
+            <!-- ===== MIS PEDIDOS ===== -->
+            @for (p of misPedidos(); track p.pedido_id) {
+              <article class="cuenta-pedido" [class.abierto]="pedidoExpandidoId() === p.pedido_id">
+                <button
+                  type="button"
+                  class="cuenta-pedido-cab"
+                  [attr.aria-expanded]="pedidoExpandidoId() === p.pedido_id"
+                  (click)="alternarPedido(p.pedido_id)"
+                >
+                  <span class="cuenta-pedido-fila">
+                    <span class="cuenta-codigo">{{ p.codigo }}</span>
+                    <span class="cuenta-estado" [ngClass]="claseEstado(p.estado)">{{ p.estado_display || p.estado }}</span>
+                  </span>
+                  <span class="cuenta-fecha">{{ p.fecha_creacion | date:'d MMM y, h:mm a' }}</span>
+                  <span class="cuenta-pedido-fila cuenta-pedido-pie">
+                    <span class="cuenta-meta">
+                      <i class="bi" [ngClass]="p.tipo_entrega === 'recoger' ? 'bi-shop' : 'bi-truck'"></i>
+                      {{ textoEntrega(p.tipo_entrega) }} · {{ unidadesPedido(p) }} {{ unidadesPedido(p) === 1 ? 'unidad' : 'unidades' }}
+                    </span>
+                    <span class="cuenta-total">
+                      ${{ p.total | number:'1.0-0' }}
+                      <i class="bi bi-chevron-down cuenta-chevron"></i>
+                    </span>
+                  </span>
+                </button>
+
+                @if (pedidoExpandidoId() === p.pedido_id) {
+                  <div class="cuenta-detalle">
+                    <!-- Desglose compacto: solo texto (sin imágenes) para no repetir la vista de "Mis compras" -->
+                    <ul class="cuenta-desglose">
+                      @for (d of p.detalles; track $index) {
+                        <li>
+                          <span class="cuenta-desglose-cant">{{ d.cantidad }}×</span>
+                          <span class="cuenta-desglose-nombre">{{ d.nombre_producto }}</span>
+                          <span class="cuenta-desglose-monto">${{ d.subtotal | number:'1.0-0' }}</span>
+                        </li>
+                      }
+                    </ul>
+                    <div class="cuenta-totales">
+                      <div><span>Subtotal productos</span><span>${{ p.subtotal | number:'1.0-0' }}</span></div>
+                      <div><span>{{ p.tipo_entrega === 'recoger' ? 'Recoger en tienda' : 'Servicio a domicilio' }}</span><span>${{ p.costo_envio | number:'1.0-0' }}</span></div>
+                      <div class="cuenta-totales-final"><span>Total</span><span>${{ p.total | number:'1.0-0' }}</span></div>
+                    </div>
+                    <div class="cuenta-acciones">
+                      <button
+                        type="button"
+                        class="cuenta-repetir"
+                        [disabled]="disponiblesPedido(p) === 0"
+                        [attr.aria-label]="'Repetir el pedido ' + p.codigo"
+                        (click)="repetirPedido(p)"
+                      >
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Repetir pedido</span>
+                      </button>
+                      @if (disponiblesPedido(p) < p.detalles.length) {
+                        <small class="cuenta-repetir-nota">
+                          {{ disponiblesPedido(p) === 0
+                              ? 'Ningún producto está disponible ahora.'
+                              : disponiblesPedido(p) + ' de ' + p.detalles.length + ' productos disponibles hoy.' }}
+                        </small>
+                      }
+                    </div>
+                  </div>
+                }
+              </article>
+            } @empty {
+              <div class="cuenta-estado-vacio">
+                <i class="bi bi-receipt cuenta-vacio-icono"></i>
+                <p class="fw-semibold mb-1">Aún no tienes pedidos con tu cuenta</p>
+                <p class="small mb-3">Los pedidos que hagas con tu sesión iniciada aparecerán aquí. Los hechos como invitado no se guardan en tu cuenta.</p>
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-semibold" (click)="cerrarCuenta()">
+                  Ir a la tienda
+                </button>
+              </div>
+            }
+          } @else {
+            <!-- ===== MIS COMPRAS (recompra: solo productos comprados en 2+ pedidos) ===== -->
+            @if (comprasRecurrentes().length > 0) {
+              <p class="cuenta-intro">
+                <i class="bi bi-stars me-1"></i>Tus habituales: productos que has pedido en más de una ocasión.
+              </p>
+            }
+            @for (c of comprasRecurrentes(); track c.clave) {
+              <div class="cuenta-compra" [class.no-disponible]="c.disponibilidad !== 'ok'">
+                <img
+                  class="cuenta-compra-img"
+                  [src]="getImagenUrl(c.imagen_url)"
+                  [alt]="c.nombre"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="cuenta-compra-info">
+                  <div class="cuenta-linea-nombre">{{ c.nombre }}</div>
+                  <div class="cuenta-linea-sub">
+                    En <strong>{{ c.veces }}</strong> pedidos · {{ c.unidades }} {{ c.unidades === 1 ? 'unidad' : 'unidades' }}
+                  </div>
+                  <div class="cuenta-linea-sub">
+                    Última: {{ c.ultimaFecha | date:'d MMM y' }} · ${{ c.ultimoPrecio | number:'1.0-0' }}
+                    @if (c.precioHoy !== null && c.precioHoy !== c.ultimoPrecio) {
+                      <span class="cuenta-precio-hoy">Hoy ${{ c.precioHoy | number:'1.0-0' }}</span>
+                    }
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="cuenta-agregar"
+                  [disabled]="c.disponibilidad !== 'ok'"
+                  [attr.aria-label]="'Agregar ' + c.nombre + ' al carrito'"
+                  (click)="agregarCompra(c)"
+                >
+                  @switch (c.disponibilidad) {
+                    @case ('ok') { <i class="bi bi-cart-plus"></i><span>Agregar</span> }
+                    @case ('agotado') { <span>Agotado</span> }
+                    @case ('verificando') { <span>...</span> }
+                    @default { <span>No disponible</span> }
+                  }
+                </button>
+              </div>
+            } @empty {
+              <div class="cuenta-estado-vacio">
+                <i class="bi bi-arrow-repeat cuenta-vacio-icono"></i>
+                @if (pedidosValidos() === 0) {
+                  <p class="fw-semibold mb-1">Aquí aparecerán tus productos habituales</p>
+                  <p class="small mb-3">Haz tu primer pedido con tu cuenta. Cuando compres un producto más de una vez, lo verás aquí para agregarlo en un toque.</p>
+                } @else {
+                  <p class="fw-semibold mb-1">Aún no tienes productos recurrentes</p>
+                  <p class="small mb-3">
+                    Aquí solo aparecen los productos que compras en más de un pedido. Por ahora puedes
+                    <strong>repetir un pedido completo</strong> desde “Mis pedidos” o seguir sumando productos a tu carrito.
+                  </p>
+                }
+                <div class="cuenta-vacio-acciones">
+                  @if (pedidosValidos() > 0) {
+                    <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-semibold" (click)="irAMisPedidos()">
+                      <i class="bi bi-receipt me-1"></i>Ir a Mis pedidos
+                    </button>
+                  }
+                  <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-4 fw-semibold" (click)="cerrarCuenta()">
+                    Seguir comprando
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        }
+      </div>
+
+      @if (carritoService.cantidadTotal() > 0) {
+        <footer class="cuenta-pie">
+          <button type="button" class="cuenta-ver-carrito" (click)="verCarritoDesdeCuenta()">
+            <i class="bi bi-cart-fill"></i>
+            Ver mi carrito ({{ carritoService.cantidadTotal() }})
+          </button>
+        </footer>
+      }
+    </div>
+  </div>
+}
+
+<!-- Modal Documentos Legales -->
+@if (modalLegal(); as doc) {
+  <div
+    class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 d-flex align-items-center justify-content-center p-3"
+    style="z-index: 1150;"
+    (click)="modalLegal.set(null)"
+  >
+    <div
+      class="bg-white rounded-4 shadow-lg w-100 overflow-hidden"
+      style="max-width: 640px; max-height: 85vh; display: flex; flex-direction: column;"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="p-3 px-4 bg-dark text-white d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold">
+          @if (doc === 'terminos') { Términos y Condiciones de Uso y Venta }
+          @if (doc === 'privacidad') { Política de Tratamiento de Datos (Habeas Data) }
+          @if (doc === 'alcohol') { Política de Expendio de Bebidas Embriagantes }
+        </h6>
+        <button type="button" class="btn btn-sm btn-outline-light rounded-circle" (click)="modalLegal.set(null)">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-auto small text-secondary lh-base">
+        @if (doc === 'terminos') {
+          <p><strong>1. Objeto y Cobertura:</strong> Esta plataforma digital pertenece a <strong>Supermercado Cataluña</strong>, ubicado en Cra. 14 B # 42-09, Yopal, Casanare. Los pedidos realizados a través del sitio web y confirmados vía WhatsApp aplican únicamente para cobertura urbana en Yopal y recogida en punto de venta.</p>
+          <p><strong>2. Precios y Disponibilidad:</strong> Todos los precios están expresados en pesos colombianos (COP). En caso de agotamiento puntual de alguna referencia al momento de alistar el pedido, nuestro equipo informará al cliente por WhatsApp antes del despacho para ofrecer un reemplazo o ajustar el valor.</p>
+          <p><strong>3. Entregas y Pagos:</strong> El valor del domicilio depende del sector seleccionado en Yopal y puede contar con descuentos por monto de compra. La opción <em>Recoger en tienda</em> no tiene costo de envío. Los pagos se realizan contra entrega o mediante transferencia verificada (Nequi / Daviplata).</p>
+          <p><strong>4. Cambios y Garantías:</strong> Para productos perecederos, cualquier novedad debe reportarse al momento de la entrega. Para productos empacados, aplica el derecho de cambio presentando el producto sellado y en buen estado.</p>
+        }
+
+        @if (doc === 'privacidad') {
+          <p><strong>Responsable del Tratamiento:</strong> <strong>Supermercado Cataluña</strong> (Cra. 14 B # 42-09, Yopal, Casanare — Líneas: 320 265 6464 / 311 450 6261).</p>
+          <p><strong>Finalidad (Ley 1581 de 2012):</strong> Los datos personales suministrados voluntariamente en el formulario de pedido o registro (nombre, número de teléfono/WhatsApp y dirección de entrega) serán utilizados exclusivamente para gestionar, facturar, coordinar y entregar sus compras, así como para brindar soporte posventa.</p>
+          <p><strong>Derechos del Titular:</strong> Como titular de sus datos personales, usted tiene derecho a conocer, actualizar, rectificar o solicitar la supresión de su información de nuestra base de datos escribiendo directamente a nuestras líneas oficiales de WhatsApp.</p>
+        }
+
+        @if (doc === 'alcohol') {
+          <p><strong>Cumplimiento Normativo:</strong> En estricto cumplimiento de la <strong>Ley 124 de 1994</strong> y la <strong>Ley 30 de 1986</strong> de la República de Colombia, <strong>Supermercado Cataluña</strong> prohíbe de manera absoluta la venta y entrega de cervezas, licores y cualquier bebida embriagante a menores de 18 años.</p>
+          <p><strong>Verificación Obligatoria:</strong> Todo pedido que incluya bebidas alcohólicas o cavas de <em>Modo Fiesta</em> requiere la declaración expresa de mayoría de edad al confirmar el pedido y la presentación física de la cédula de ciudadanía original al momento de la entrega a domicilio o recogida en tienda. Si no se acredita la mayoría de edad, el producto no será entregado.</p>
+        }
+      </div>
+
+      <div class="p-3 px-4 border-top bg-light text-end">
+        <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-semibold" (click)="modalLegal.set(null)">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+}
