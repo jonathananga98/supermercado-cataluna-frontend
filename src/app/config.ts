@@ -5,7 +5,7 @@ const esLocal = host === 'localhost' || host === '127.0.0.1' || host.startsWith(
 /** En local apunta a Django :8000; en producción usa la URL HTTPS real del backend */
 export const BACKEND_URL = esLocal
   ? `http://${host || '127.0.0.1'}:8000`
-  : 'https://api.supermercadocataluna.com'; // <-- Cambia esto por la URL real de tu backend cuando lo subas
+  : 'https://supermercado-cataluna-api-cxcchfb4f0fua5c2.westus-01.azurewebsites.net';
 
 export const API_URL = `${BACKEND_URL}/api`;
 
